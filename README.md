@@ -2,6 +2,10 @@
 
 ![Frontend Mentor challenge preview](./movies.png)
 
+**My solution here [Live site](https://yehudahason.github.io/entertainment-web-app/)**
+
+**[Frontend Mentor challenge Entertainment web app](https://www.frontendmentor.io/challenges/entertainment-web-app-J-UhgAW1X)**
+
 A responsive movie and TV series catalog built with **React, TypeScript, Vite and Tailwind CSS**. The supplied Frontend Mentor design and local catalog data are the foundation of this portfolio project.
 
 ## Features
