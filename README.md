@@ -41,7 +41,7 @@ The project is configured for the repository `entertainment-web-app` and base UR
 3. In GitHub → Settings → Pages, choose **Deploy from a branch**, branch `gh-pages`, folder `/ (root)`.
 4. Your project should be available at `https://<github-username>.github.io/entertainment-web-app/`.
 
-The build generates an `index.html` for each known route plus a `404.html` fallback so direct URL navigation and refresh work without hash-based routing. The CI workflow tests and builds on push and pull request; it does not publish automatically.
+The build generates an `index.html` for each known route plus a `404.html` fallback so direct URL navigation and refresh work without hash-based routing. The CI workflow tests and builds on source-branch pushes and pull requests; it ignores the generated `gh-pages` branch and does not publish automatically. The deploy script also removes any stale `.github` workflows from the generated branch.
 
 ## Project structure
 
