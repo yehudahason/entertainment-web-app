@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import axe from 'axe-core';
 import App, { AppRouter } from '../src/App';
-import { BOOKMARK_KEY, readBookmarks } from '../src/features/catalog';
+import { BOOKMARK_KEY, bookmarkItemKey, readBookmarks } from '../src/features/catalog';
 
 const mount = (path = '/') => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const click = (name: string) => fireEvent.click(screen.getByRole('link', { name, exact: true }));
@@ -18,7 +18,10 @@ describe('entertainment app', () => {
   });
   it('renders trending and recommended shows on the home page', () => {
     mount();
-    expect(screen.getByRole('heading', { name: 'Trending', level: 1 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Home', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Trending', level: 2 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Recommended for you', level: 2 })).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(29);
     expect(within(screen.getByRole('region', { name: /scroll horizontally/i })).getAllByRole('article')).toHaveLength(5);
     expect(screen.getAllByRole('article')).toHaveLength(29);
     expect(screen.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -32,8 +35,10 @@ describe('entertainment app', () => {
     click('TV Series');
     expect(screen.getAllByRole('article')).toHaveLength(14);
     click('Bookmarked');
-    expect(screen.getByRole('heading', { name: 'Bookmarked Movies' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Bookmarked TV Series' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Bookmarked', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Bookmarked Movies', level: 2 })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Bookmarked TV Series', level: 2 })).toBeVisible();
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(10);
     expect(screen.getAllByRole('article')).toHaveLength(10);
   });
   it('searches by scope and replaces normal sections with results', () => {
@@ -93,6 +98,16 @@ describe('entertainment app', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('Earth');
     expect(screen.getAllByRole('article')).toHaveLength(2);
   });
+  it.each(['/', '/bookmarked', '/movies', '/tv-series'])('keeps one page-level heading in normal and search views on %s', (path) => {
+    mount(path);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    search('Earth');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: /^Found /, level: 1 })).toBeInTheDocument();
+    for (const card of screen.queryAllByRole('article')) expect(within(card).getByRole('heading', { level: 2 })).toBeInTheDocument();
+    search('');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
   it('preserves the caret when correcting a query using the production router', () => {
     const originalUrl = window.location.href;
     window.history.replaceState(null, '', `${import.meta.env.BASE_URL}?q=beynd`);
@@ -113,6 +128,19 @@ describe('entertainment app', () => {
       app.unmount();
       window.history.replaceState(null, '', originalUrl);
     }
+  });
+  it('keeps focus in the bookmarked list when another tab removes the focused card', () => {
+    mount('/bookmarked');
+    const buttons = screen.getAllByRole('button', { name: /^Bookmark / });
+    const title = buttons[0].getAttribute('aria-label')!.replace(/^Bookmark /, '');
+    buttons[0].focus();
+    act(() => {
+      const key = bookmarkItemKey(title);
+      localStorage.setItem(key, '0');
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue: '0', storageArea: localStorage }));
+    });
+    expect(buttons[0]).not.toBeInTheDocument();
+    expect(buttons[1]).toHaveFocus();
   });
   it('validates optional sign-up fields and does not claim to authenticate', () => {
     mount('/sign-up');

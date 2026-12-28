@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { filterShows, pages, type Page, type Show } from '../features/catalog';
 import { SearchBar } from './SearchBar';
@@ -13,8 +13,21 @@ export function CatalogPage({ page, bookmarks, onBookmark }: CatalogProps) {
   const [preview, setPreview] = useState<Show | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const returnFocus = useRef<HTMLElement | null>(null);
+  const focusAnchor = useRef<{ button: HTMLButtonElement; buttons: HTMLButtonElement[] } | null>(null);
   const catalog = filterShows(page, bookmarks, query);
   const isSearching = query.trim().length > 0;
+  const hasMultipleSections = !isSearching && (page === 'home' || page === 'bookmarked');
+  // Storage events can remove the focused card without a local button click.
+  useLayoutEffect(() => {
+    const anchor = focusAnchor.current;
+    if (!anchor || anchor.button.isConnected) return;
+    focusAnchor.current = null;
+    if (preview || document.activeElement !== document.body) return;
+    const index = anchor.buttons.indexOf(anchor.button);
+    const next = anchor.buttons.slice(index + 1).find((button) => button.isConnected);
+    const previous = anchor.buttons.slice(0, index).reverse().find((button) => button.isConnected);
+    (next ?? previous ?? document.getElementById('show-search'))?.focus();
+  }, [bookmarks, preview]);
   const toggle = (title: string) => {
     const wasBookmarked = bookmarks.has(title);
     // A removed item disappears from the bookmarked page; keep focus in the list.
@@ -46,7 +59,14 @@ export function CatalogPage({ page, bookmarks, onBookmark }: CatalogProps) {
         setParams(next, { replace: true, preventScrollReset: true });
       }} />
       <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
-      <div className="catalog-content flex flex-col">
+      {hasMultipleSections && <h1 className="sr-only">{pages[page].label}</h1>}
+      <div className="catalog-content flex flex-col" onFocusCapture={(event) => {
+        if (page !== 'bookmarked') return;
+        const button = (event.target as HTMLElement).closest('article')?.querySelector<HTMLButtonElement>('.bookmark-button');
+        focusAnchor.current = button ? { button, buttons: Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('.bookmark-button')) } : null;
+      }} onBlurCapture={(event) => {
+        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) focusAnchor.current = null;
+      }}>
         {isSearching ? (
           <>
             <p className="sr-only" role="status" aria-live="polite">{catalog.length} {catalog.length === 1 ? 'result' : 'results'} found.</p>
@@ -55,27 +75,27 @@ export function CatalogPage({ page, bookmarks, onBookmark }: CatalogProps) {
         ) : page === 'home' ? (
           <>
             <section className="trending-section" aria-labelledby="trending-heading">
-              <h1 id="trending-heading" className="section-title">Trending</h1>
+              <h2 id="trending-heading" className="section-title">Trending</h2>
               <div className="trending-track flex" role="region" aria-label="Trending shows, scroll horizontally to see more" tabIndex={0} onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
                 if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
                   event.preventDefault();
                   event.currentTarget.scrollBy({ left: event.key === 'ArrowRight' ? 256 : -256, behavior: 'instant' });
                 }
-              }}>{catalog.filter((show) => show.isTrending).map((show) => card(show, true, 2))}</div>
+              }}>{catalog.filter((show) => show.isTrending).map((show) => card(show, true))}</div>
             </section>
             {grid('Recommended for you', catalog.filter((show) => !show.isTrending))}
           </>
         ) : page === 'bookmarked' ? (
           <>
-            {grid('Bookmarked Movies', catalog.filter((show) => show.category === 'Movie'), true)}
+            {grid('Bookmarked Movies', catalog.filter((show) => show.category === 'Movie'))}
             {grid('Bookmarked TV Series', catalog.filter((show) => show.category === 'TV Series'))}
           </>
         ) : grid(pages[page].label, catalog, true)}
       </div>
       {preview && <ShowDialog show={preview} onClose={() => {
         setPreview(null);
-        returnFocus.current?.focus();
+        (returnFocus.current?.isConnected ? returnFocus.current : document.getElementById('show-search'))?.focus();
       }} />}
     </>
   );
