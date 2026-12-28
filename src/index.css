@@ -162,3 +162,27 @@ button { cursor: pointer; }
 .site-credit a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
 .site-credit a:hover { color: white; }
 .app-main ~ .site-credit { margin-left: var(--page-left); margin-right: var(--page-right); }
+
+@media (forced-colors: active) {
+  /* Masked icons need an explicit system color rather than a forced background. */
+  .nav-icon { forced-color-adjust: none; background-color: LinkText; }
+  .nav-link[aria-current="page"] { border: 2px solid CanvasText; }
+  .nav-link[aria-current="page"] .nav-icon { background-color: CanvasText; }
+  .nav-link:not([aria-current="page"]):hover { border: 1px dashed LinkText; }
+  .nav-link:focus-visible { outline-color: Highlight; }
+
+  .bookmark-button {
+    forced-color-adjust: none;
+    background-color: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    transition: none;
+  }
+  .bookmark-icon { forced-color-adjust: none; background-color: currentColor; }
+  .bookmark-button:hover, .bookmark-button:focus-visible {
+    background-color: Highlight;
+    color: HighlightText;
+    border-color: HighlightText;
+  }
+  .bookmark-button:focus-visible { outline-color: Highlight; }
+}
