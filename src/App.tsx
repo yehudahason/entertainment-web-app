@@ -1,11 +1,17 @@
 import { useEffect, useRef } from 'react';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthPage } from './components/AuthPage';
 import { CatalogPage } from './components/CatalogPage';
 import { Navigation } from './components/Navigation';
 import { pages } from './features/catalog';
 import { useBookmarks } from './features/useBookmarks';
 import type { Page } from './features/catalog';
+
+export function AppRouter() {
+  // The URL controls the search input, so navigation updates must be synchronous
+  // to preserve the caret when editing text in the middle of the query.
+  return <BrowserRouter basename={import.meta.env.BASE_URL} useTransitions={false}><App /></BrowserRouter>;
+}
 
 function CatalogLayout({ page, bookmarks, toggle }: { page: Page; bookmarks: ReadonlySet<string>; toggle: (title: string) => void }) {
   return <>

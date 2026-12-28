@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import axe from 'axe-core';
-import App from '../src/App';
+import App, { AppRouter } from '../src/App';
 import { BOOKMARK_KEY } from '../src/features/catalog';
 
 const mount = (path = '/') => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
@@ -92,6 +92,27 @@ describe('entertainment app', () => {
     mount('/movies?q=Earth');
     expect(screen.getByRole('searchbox')).toHaveValue('Earth');
     expect(screen.getAllByRole('article')).toHaveLength(2);
+  });
+  it('preserves the caret when correcting a query using the production router', () => {
+    const originalUrl = window.location.href;
+    window.history.replaceState(null, '', `${import.meta.env.BASE_URL}?q=beynd`);
+    const app = render(<AppRouter />);
+    try {
+      const input = screen.getByRole('searchbox') as HTMLInputElement;
+      input.focus();
+      input.setSelectionRange(3, 3);
+      // Simulate the browser inserting a character without moving the caret to the end.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'beyond');
+      input.setSelectionRange(4, 4);
+      fireEvent.input(input, { inputType: 'insertText', data: 'o' });
+      expect(input).toHaveValue('beyond');
+      expect(input.selectionStart).toBe(4);
+      expect(input.selectionEnd).toBe(4);
+      expect(new URLSearchParams(window.location.search).get('q')).toBe('beyond');
+    } finally {
+      app.unmount();
+      window.history.replaceState(null, '', originalUrl);
+    }
   });
   it('validates optional sign-up fields and does not claim to authenticate', () => {
     mount('/sign-up');
