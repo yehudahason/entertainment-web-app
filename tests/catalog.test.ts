@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOKMARK_KEY, defaultBookmarks, filterShows, readBookmarks, shows, toggleBookmark } from '../src/features/catalog';
+import { BOOKMARK_KEY, bookmarkItemKey, defaultBookmarks, filterShows, readBookmarks, shows, toggleBookmark } from '../src/features/catalog';
 
 describe('catalog selection and storage', () => {
   it('includes all 29 supplied shows and 5 trending entries', () => {
@@ -39,5 +39,12 @@ describe('catalog selection and storage', () => {
     localStorage.setItem(BOOKMARK_KEY, '[42]');
     expect(readBookmarks(localStorage)).toEqual(defaultBookmarks());
     expect(readBookmarks({ getItem: () => { throw new Error('blocked'); } })).toEqual(defaultBookmarks());
+  });
+  it('overlays individual bookmark changes without discarding the legacy list', () => {
+    localStorage.setItem(BOOKMARK_KEY, JSON.stringify(['Beyond Earth', 'Bottom Gear']));
+    localStorage.setItem(bookmarkItemKey('Beyond Earth'), '0');
+    localStorage.setItem(bookmarkItemKey('Earth’s Untouched'), '1');
+    localStorage.setItem(bookmarkItemKey('Bottom Gear'), 'invalid');
+    expect(readBookmarks(localStorage)).toEqual(new Set(['Bottom Gear', 'Earth’s Untouched']));
   });
 });

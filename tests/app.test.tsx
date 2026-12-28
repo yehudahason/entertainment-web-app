@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import axe from 'axe-core';
 import App, { AppRouter } from '../src/App';
-import { BOOKMARK_KEY } from '../src/features/catalog';
+import { BOOKMARK_KEY, readBookmarks } from '../src/features/catalog';
 
 const mount = (path = '/') => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 const click = (name: string) => fireEvent.click(screen.getByRole('link', { name, exact: true }));
@@ -56,7 +56,7 @@ describe('entertainment app', () => {
     expect(button).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
-    expect(JSON.parse(localStorage.getItem(BOOKMARK_KEY)!)).toContain('Beyond Earth');
+    expect(readBookmarks(localStorage).has('Beyond Earth')).toBe(true);
     click('Bookmarked');
     expect(screen.getAllByRole('article')).toHaveLength(11);
     app.unmount();

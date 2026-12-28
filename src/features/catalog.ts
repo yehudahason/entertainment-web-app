@@ -30,18 +30,35 @@ export const pages = {
 } as const;
 
 export const BOOKMARK_KEY = 'entertainment-web-app:bookmarks:v1';
+export const BOOKMARK_ITEM_PREFIX = 'entertainment-web-app:bookmarks:v2:';
+export const bookmarkItemKey = (title: string) => `${BOOKMARK_ITEM_PREFIX}${encodeURIComponent(title)}`;
 export const defaultBookmarks = () => new Set(shows.filter((show) => show.isBookmarked).map((show) => show.title));
 
-export function readBookmarks(storage: Pick<Storage, 'getItem'>): Set<string> {
+function readLegacyBookmarks(raw: string | null): Set<string> {
+  if (raw === null) return defaultBookmarks();
   try {
-    const raw = storage.getItem(BOOKMARK_KEY);
-    if (raw === null) return defaultBookmarks();
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) return defaultBookmarks();
     const valid = new Set(shows.map((show) => show.title));
     return new Set(parsed.filter((item: string) => valid.has(item)));
   } catch {
     return defaultBookmarks();
+  }
+}
+
+export function readBookmarks(storage: Pick<Storage, 'getItem'>, fallback = defaultBookmarks()): Set<string> {
+  try {
+    // Preserve existing saved lists. Individual overrides avoid rewriting unrelated
+    // bookmarks when different tabs make changes at the same time.
+    const bookmarks = readLegacyBookmarks(storage.getItem(BOOKMARK_KEY));
+    for (const { title } of shows) {
+      const value = storage.getItem(bookmarkItemKey(title));
+      if (value === '1') bookmarks.add(title);
+      else if (value === '0') bookmarks.delete(title);
+    }
+    return bookmarks;
+  } catch {
+    return fallback;
   }
 }
 
