@@ -13,7 +13,7 @@ A responsive movie and TV series catalog built with **React, TypeScript, Vite an
 - Home with a horizontally scrollable trending rail and recommended shows.
 - Dedicated Movies, TV Series and Bookmarked pages.
 - Title search scoped to the active page, with shareable search URLs.
-- Persistent bookmarks using local storage, with safe fallback if storage is unavailable.
+- Persistent bookmarks using local storage, synchronized across open tabs, with safe in-memory fallback if storage is unavailable.
 - Responsive imagery and layouts for desktop, tablet and mobile, using the supplied artwork.
 - Accessible navigation, keyboard focus, labeled controls, live search/bookmark feedback and native preview dialog.
 - Optional login and sign-up design screens with client-side form validation. These are **UI demos only**, not real authentication. No credentials are stored or submitted.
@@ -59,7 +59,11 @@ The build generates an `index.html` for each known route plus a `404.html` fallb
 
 The included Figma measurements informed the layout at 1440px, 768px and 375px. Outfit is loaded from Google Fonts, with system fallbacks when the font is unavailable. The red action buttons use dark text rather than the original white text to meet AA text contrast. The catalog content and initial bookmarks come from the challenge JSON rather than hard-coding Figma sample entries.
 
-Automated axe checks run in JSDOM and cover accessibility structure, not browser-rendered color contrast. Solid color tokens are checked separately. For visual/keyboard regression testing in a browser, compare these widths with the local Figma file, tab through the sidebar and cards, scroll the trending track, open and dismiss the native dialog with Escape, and check the live search and bookmark updates. Browser screenshot comparison and real screen-reader testing are still recommended.
+Automated axe checks run in JSDOM and cover accessibility structure, not browser-rendered color contrast. Solid color contrast tests read the authored CSS declarations and design tokens. Regression tests also cover editing the middle of a search query, page heading levels, cross-tab bookmark synchronization and the forced-colors CSS fallback.
+
+For visual/keyboard regression testing in a browser, compare these widths with the local Figma file, tab through the sidebar and cards, scroll the trending track, open and dismiss the native dialog with Escape, and check the live search and bookmark updates. Open two tabs and change different bookmarks in each, then reload to verify persistence. Test Windows high contrast/forced colors (or browser emulation) to verify that navigation, active-page borders, bookmark states and keyboard focus remain visible. Browser screenshot comparison and real screen-reader testing are still recommended.
+
+Bookmark storage retains existing saved lists from the earlier version as a baseline. Individual show overrides are stored separately so updates to different titles cannot overwrite each other; changes are synchronized through storage events without writing back on receipt.
 
 The original challenge brief is preserved in [CHALLENGE.md](CHALLENGE.md).
 
