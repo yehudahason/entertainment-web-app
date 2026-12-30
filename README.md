@@ -67,4 +67,8 @@ Bookmark storage retains existing saved lists from the earlier version as a base
 
 The original challenge brief is preserved in [CHALLENGE.md](CHALLENGE.md).
 
-Design and challenge by [Frontend Mentor](https://www.frontendmentor.io/). Implementation by [Yehuda Hason](https://github.com/yehudahason).
+Design and challenge by [Frontend Mentor](https://www.frontendmentor.io/).
+
+## Author
+
+Coded by [Yehuda Hason](https://github.com/yehudahason).
